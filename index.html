@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>겨울 포토부스</title>
+<meta name="claude:search" content="A winter photobooth web app in Korean. Open the curtain, follow drawn pose guides for eight timed webcam shots (solo or couple), or upload photos, then pick the best cuts, a background paper, frame and caption and save a photo strip. Red knit backdrop, pine green booth. Also known as a four-cut photo booth or 인생네컷 style booth.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap">
+<style>
+:root{color-scheme:light;--red:#a81e2b;--deep:#5c0d17;--pine:#12402f;--pine2:#0b2c20;--cream:#fff4e2;--ink:#33161a;--gold:#ffd98a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--red);color:var(--ink);font:16px/1.55 'Gowun Dodum',sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,h3{font-family:'Do Hyeon',sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,label.btn{font:18px/1.2 'Do Hyeon',sans-serif;min-height:46px;padding:10px 20px;border:0;border-radius:23px;background:var(--cream);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,label.btn:hover{filter:brightness(1.07)}button:disabled{opacity:.45;cursor:default}
+:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+input{font:16px 'Gowun Dodum',sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.main{background:var(--red);color:#fff}.vh{position:absolute;opacity:0;width:1px;height:1px}
+section{min-height:100vh;padding:24px 16px 40px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.booth{width:min(860px,100%);background:var(--pine);border-radius:26px 26px 10px 10px;padding:clamp(12px,2.4vw,24px);box-shadow:0 0 0 5px var(--pine2),0 24px 50px #2a0208aa}
+.sign{background:var(--cream);border-radius:14px;text-align:center;padding:14px 10px 10px}.sign h1{font-size:clamp(34px,7vw,52px);color:var(--red)}
+.bulbs{display:flex;justify-content:space-between;padding:14px 8px}.bulbs i{width:14px;height:14px;border-radius:50%;background:#fff1c4;box-shadow:0 0 14px 4px #ffcf6a;animation:b 1.6s infinite alternate}.bulbs i:nth-child(even){animation-delay:.8s}
+@keyframes b{to{opacity:.45}}
+.in{display:grid;grid-template-columns:clamp(84px,24vw,190px) minmax(0,1fr);gap:clamp(10px,2vw,20px)}
+.demo{background:#fff;padding:8px 8px 4px;display:grid;gap:6px;transform:rotate(-1.5deg);align-self:center;box-shadow:0 6px 14px #0007;text-align:center;font:22px 'Nanum Pen Script',cursive}
+.demo svg{display:block;width:100%;background:#e9dccb}
+.door{position:relative;overflow:hidden;border-radius:12px;background:#1b0a0d;min-height:400px;display:grid;place-items:center;color:var(--cream);text-align:center}
+.cur{position:absolute;top:0;bottom:26px;width:51%;background:repeating-linear-gradient(90deg,#5c0d17 0,#c62b3a 22px,#8d1825 38px,#5c0d17 50px);transition:transform 1.1s ease-in}
+.cur.l{left:0;transform-origin:left}.cur.r{right:0;transform-origin:right}.open .cur{transform:scaleX(.12)}
+.floor{position:absolute;inset:auto 0 0;height:26px;background:repeating-conic-gradient(#fff4e2 0 25%,#12402f 0 50%) 0 0/26px 26px}
+.enter{position:relative;display:grid;gap:14px;justify-items:center;padding:16px}.open .enter{visibility:hidden}
+#go{white-space:nowrap;font-size:26px;min-height:66px;padding:12px 34px;border-radius:33px;box-shadow:0 6px 0 #d9b98a}
+.seg{display:inline-flex;background:var(--pine2);border-radius:24px;padding:4px}.seg button{white-space:nowrap;background:none;color:var(--cream);padding:8px 16px;min-height:44px}.seg [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#msg{max-width:640px;margin:18px 0 0;padding:12px 18px;border-radius:14px;background:var(--cream)}
+</style>
+<section id="s-door">
+<div class="booth" id="booth"><div class="sign"><h1>겨울 포토부스</h1></div>
+<div class="bulbs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="in"><div class="demo" id="demo"></div>
+<div class="door"><div class="cur l"></div><div class="cur r"></div><div class="floor"></div>
+<div class="enter"><button id="go">들어가기</button><div class="seg" id="who"><button data-v="solo">혼자</button><button data-v="duo">둘이서</button></div></div></div></div></div>
+<div id="msg" role="status" hidden></div>
+<div class="row" style="margin-top:20px"><label class="btn">카메라 없이 사진 올리기<input class="vh" type="file" id="file" accept="image/*" multiple></label></div>
+</section>
+
+<style>
+#s-shoot{color:var(--cream);background:#6d101c}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;width:min(960px,100%);align-items:center}
+.cam{position:relative;background:var(--cream);padding:14px;border-radius:20px;box-shadow:0 18px 40px #2a020899}
+.cam video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;transform:scaleX(-1);background:#1b0a0d;border-radius:8px}
+#count{position:absolute;right:30px;bottom:18px;font:clamp(64px,13vw,120px)/1 'Do Hyeon';color:#fff;text-shadow:0 3px 14px #000b}
+#flash{position:absolute;inset:14px;background:#fff;opacity:0;pointer-events:none;border-radius:8px}#flash.on{animation:f .5s}@keyframes f{0%{opacity:1}}
+.guide{background:#fff;color:var(--ink);padding:10px 10px 14px;transform:rotate(2deg);text-align:center;box-shadow:0 8px 18px #2a020888}.guide svg{display:block;width:100%;background:#e9dccb}.guide p{margin:8px 0 0}
+#thumbs,#picks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:min(960px,100%);margin:18px 0}
+#thumbs button,#picks button{padding:0;min-height:0;aspect-ratio:4/3;border-radius:6px;background:#4a0912;color:var(--cream);overflow:hidden;position:relative;box-shadow:inset 0 0 0 2px #ffffff40}
+#thumbs img,#picks img{width:100%;height:100%;object-fit:cover;display:block}#thumbs .now{box-shadow:0 0 0 4px var(--gold)}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr);gap:14px}.guide{display:grid;grid-template-columns:110px 1fr;align-items:center;transform:none;padding:8px}#thumbs,#picks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section id="s-shoot" hidden>
+<div class="row" style="width:min(960px,100%);justify-content:space-between;margin-bottom:14px"><h2 id="pname" style="font-size:clamp(28px,5vw,40px)"></h2><b id="pnum" style="font:30px 'Do Hyeon'"></b></div>
+<div class="stage"><div class="cam"><video id="v" playsinline muted autoplay></video><div id="flash"></div><div id="count"></div></div>
+<div class="guide" id="guide"><div id="gsvg"></div><p id="gtip"></p></div></div>
+<div id="thumbs"></div>
+<div class="row" style="justify-content:center"><button id="out">부스 밖으로</button><button id="timer"></button><button id="hide">포즈 숨기기</button><button id="again">전부 다시 찍기</button><button id="topaper" hidden>사진 고르러 가기</button></div>
+<p style="margin:14px 0 0;text-align:center">마음에 안 드는 컷은 아래 사진을 누르면 그 컷만 다시 찍습니다.</p>
+</section>
+
+<style>
+#s-paper{background:var(--cream);justify-content:flex-start}
+.edit{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(20px,4vw,48px);width:min(1040px,100%);align-items:start}
+#cv{width:100%;display:block;border-radius:8px;box-shadow:0 14px 34px #5c0d1755}
+.edit h3{font-size:21px;margin:20px 0 8px}.edit h3:first-of-type{margin-top:14px}
+#picks{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}#picks button{box-shadow:none;opacity:.6}#picks [aria-pressed=true]{opacity:1;outline:4px solid var(--red);outline-offset:0}
+#picks b{position:absolute;left:0;top:0;background:var(--red);color:#fff;width:26px;height:26px;display:grid;place-items:center;font-weight:400}
+#papers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#papers button{padding:0 0 6px;flex-direction:column;border-radius:10px;overflow:hidden;background:#fff;font-size:15px;gap:6px}#papers canvas{width:100%;display:block}#papers [aria-pressed=true]{box-shadow:0 0 0 4px var(--red)}
+.opt button{background:#fff;font-size:16px;padding:8px 16px;min-height:44px;box-shadow:inset 0 0 0 1px #33161a30}.opt [aria-pressed=true]{background:var(--pine);color:#fff}
+.edit input{width:100%;min-height:46px;border:1px solid #33161a55;border-radius:10px;padding:8px 14px;background:#fff;color:var(--ink);margin-top:4px}
+#save{width:100%;font-size:24px;min-height:62px;border-radius:31px;margin:24px 0 12px}
+dialog{border:0;border-radius:16px;background:var(--cream);color:var(--ink);max-width:min(420px,92vw);text-align:center}dialog img{max-width:100%;max-height:62vh}dialog::backdrop{background:#2a0208cc}
+@media(max-width:700px){.edit{grid-template-columns:minmax(0,1fr)}#cv{max-width:300px;margin:auto}}
+</style>
+<section id="s-paper" hidden>
+<div class="edit"><div><canvas id="cv"></canvas></div><div>
+<h2 style="font-size:clamp(32px,5vw,44px);color:var(--red)">사진 꾸미기</h2>
+<h3 id="pickh"></h3><div id="picks"></div>
+<h3>배경지</h3><div id="papers"></div>
+<h3>모양</h3><div class="row opt" id="o-lay"></div>
+<h3>크기</h3><div class="row opt" id="o-size"></div>
+<h3>색감</h3><div class="row opt" id="o-tone"></div>
+<h3>프레임</h3><div class="row opt" id="o-frame"></div>
+<h3><label for="cap">한 줄 메모</label></h3><input id="cap" maxlength="24"><input id="date" maxlength="24" aria-label="날짜">
+<button id="save" class="main">사진 저장하기</button><div id="note" role="status"></div>
+<div class="row"><button id="back" style="background:#fff">촬영으로 돌아가기</button><button id="home" style="background:#fff">부스 입구로</button></div>
+</div></div>
+</section>
+<dialog id="dlg"><p id="dtext"></p><img id="dimg" alt="완성된 포토 스트립"><p><button id="dclose" class="main">닫기</button></p></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),N=8;
+// ---------- 포즈 그림: 사람 = {x, 기울기, 표정, 팔[팔꿈치x,y,손x,y,손가락 각도들]} ----------
+const V=[-105,-70],OPEN=[-150,-120,-90,-60,-25],ONE=a=>[a],FIST=[];
+const solo=[
+ ['볼 콕','검지로 볼을 살짝 찌르고 고개를 기울여요',[{t:-6,a:[[150,118,132,88,ONE(-140)]]}]],
+ ['꽃받침','두 손을 턱 아래에 받치고 활짝',[{a:[[56,122,82,98,[-150,-115]],[144,122,118,98,[-30,-65]]]}]],
+ ['브이','눈 옆에 브이를 붙이고 윙크',[{e:'w',t:5,a:[[156,112,140,68,V]]}]],
+ ['머리 위 하트','두 팔을 올려 큰 하트를 만들어요',[{a:[[44,62,92,20,FIST],[156,62,108,20,FIST]]}]],
+ ['호호 입김','두 손을 모아 입 앞에서 호 불기',[{e:'c',m:'o',a:[[64,124,90,86,[-80]],[136,124,110,86,[-100]]]}]],
+ ['손가락 하트','얼굴 옆에서 손가락 하트',[{t:-5,a:[[156,120,142,80,[-120,-60]]]}]],
+ ['깜짝 놀라기','양손을 펴고 눈을 크게',[{e:'o',m:'o',a:[[46,112,54,70,OPEN],[154,112,146,70,OPEN]]}]],
+ ['만세','마지막 컷은 크게 만세',[{e:'c',m:'b',a:[[50,80,42,34,OPEN],[150,80,158,34,OPEN]]}]]];
+const duo=[
+ ['머리 맞대기','머리를 붙이고 바깥손으로 브이',[{x:72,t:12,a:[[26,116,32,76,V]]},{x:128,t:-12,a:[[174,116,168,76,V]]}]],
+ ['하트 합치기','안쪽 팔을 올려 하트를 반쪽씩',[{x:58,a:[[88,66,96,30,FIST]]},{x:142,a:[[112,66,104,30,FIST]]}]],
+ ['서로 볼 콕','상대 볼을 검지로 콕',[{x:60,e:'c',a:[[92,112,108,82,ONE(-20)]]},{x:140,a:[[108,122,92,70,ONE(-170)]]}]],
+ ['둘 다 꽃받침','나란히 턱을 받치고 활짝',[{x:58,a:[[28,122,46,98,[-120]],[88,122,70,98,[-60]]]},{x:142,a:[[112,122,130,98,[-120]],[172,122,154,98,[-60]]]}]],
+ ['귓속말','한 명은 속삭이고 한 명은 놀라기',[{x:66,t:14,e:'c',m:'o',a:[[96,112,98,76,[-95,-75]]]},{x:138,e:'o',m:'o',a:[[176,112,168,80,OPEN]]}]],
+ ['손가락 하트','바깥손으로 하트 하나씩',[{x:66,t:6,a:[[24,118,30,80,[-120,-60]]]},{x:134,t:-6,e:'w',a:[[176,118,170,80,[-120,-60]]]}]],
+ ['토라진 척','한 명은 삐치고 한 명은 달래기',[{x:62,t:-12,e:'c',m:'f',a:[[90,128,50,120,FIST]]},{x:134,t:-10,a:[[108,120,92,90,ONE(-170)]]}]],
+ ['둘이 만세','마지막 컷은 같이 만세',[{x:62,e:'c',m:'b',a:[[24,84,20,42,OPEN],[92,84,92,38,OPEN]]},{x:138,e:'c',m:'b',a:[[108,84,110,38,OPEN],[176,84,180,42,OPEN]]}]]];
+function fig(ps){const one=ps.length<2;return `<svg viewBox="0 0 200 150" role="img" aria-label="포즈 예시">`+ps.map((p,k)=>{
+ const x=p.x||100,r=one?27:23,y=66,c=k?'#12402f':'#a81e2b',hat=k?'#c98a2b':'#12402f',sk=k?'#f0c7a4':'#f8d7bb',L='stroke-linecap="round" stroke-linejoin="round" fill="none"';
+ const eye=(ex,w)=>{const e=p.e||'';return e=='c'||(e=='w'&&w)?`<path d="M${ex-4} ${y+3}q4 -5 8 0" stroke="#33161a" stroke-width="2.4" ${L}/>`:`<circle cx="${ex}" cy="${y+2}" r="${e=='o'?4:2.7}" fill="#33161a"/>`};
+ const m={o:`<circle cx="${x}" cy="${y+14}" r="3.6" fill="#8d1825"/>`,b:`<path d="M${x-7} ${y+10}h14q-2 9 -7 9t-7 -9z" fill="#8d1825"/>`,f:`<path d="M${x-5} ${y+15}q5 -5 10 0" stroke="#33161a" stroke-width="2.2" ${L}/>`}[p.m]||`<path d="M${x-6} ${y+11}q6 7 12 0" stroke="#33161a" stroke-width="2.2" ${L}/>`;
+ const sh=one?30:25;
+ return `<path d="M${x-sh-8} 152q0 -44 ${sh} -48h16q${sh} 4 ${sh} 48z" fill="${c}"/><g transform="rotate(${p.t||0} ${x} 96)"><path d="M${x-r-2} ${y+22}V${y-4}a${r+2} ${r+2} 0 0 1 ${2*r+4} 0v26z" fill="#4a2a20"/><circle cx="${x}" cy="${y}" r="${r}" fill="${sk}"/>${eye(x-9,0)}${eye(x+9,1)}${m}<circle cx="${x-15}" cy="${y+9}" r="4" fill="#ef8d86" opacity=".7"/><circle cx="${x+15}" cy="${y+9}" r="4" fill="#ef8d86" opacity=".7"/><path d="M${x-r-1} ${y-8}a${r+1} ${r+1} 0 0 1 ${2*r+2} 0z" fill="${hat}"/><rect x="${x-r-3}" y="${y-14}" width="${2*r+6}" height="9" rx="4.5" fill="#fff4e2"/><circle cx="${x}" cy="${y-r-9}" r="6" fill="#fff4e2"/></g>`+
+ p.a.map(([ex,ey,hx,hy,f])=>{const sx=ex<x?x-sh:x+sh;return `<path d="M${sx} 118Q${ex} ${ey} ${hx} ${hy}" stroke="#00000030" stroke-width="16" ${L}/><path d="M${sx} 118Q${ex} ${ey} ${hx} ${hy}" stroke="${c}" stroke-width="13" ${L}/>`+f.map(g=>`<path d="M${hx} ${hy}l${Math.cos(g*Math.PI/180)*15} ${Math.sin(g*Math.PI/180)*15}" stroke="${sk}" stroke-width="5" ${L}/>`).join('')+`<circle cx="${hx}" cy="${hy}" r="7.5" fill="${sk}"/>`}).join('')}).join('')+'</svg>'}
+
+// ---------- 니트 무늬: 코 하나하나를 캔버스에 그림 ----------
+const T=['.....#.....','....###....','...#####...','....###....','...#####...','..#######..','...#####...','..#######..','.#########.','.....#.....','.....#.....'],H=['.##.##.','#######','#######','.#####.','..###..','...#...'],TW=24,TH=34;
+function stitch(c,r){c=(c%TW+TW)%TW;r=(r%TH+TH)%TH;const cr='#fff0da',g=r>=16&&r<=28?'#17513b':'#a81e2b';
+ if(r>=2&&r<13&&T[r-2][c%12]=='#')return cr;if(r>=19&&r<25&&H[r-19][c%8]=='#')return cr;
+ if((r==15||r==29)&&c%2)return cr;if(r==31&&c%4==1)return cr;return g}
+function knit(g,w,h,s,fn=stitch){const rh=s*.82;for(let r=-1;r<h/rh+1;r++)for(let c=0;c<w/s;c++){const x=c*s,y=r*rh;g.fillStyle='#3c060d';g.fillRect(x,y,s+1,rh+1)}
+ for(let r=-1;r<h/rh+1;r++)for(let c=0;c<w/s;c++){const x=c*s,y=r*rh;for(const d of[-1,1]){g.save();g.translate(x+s/2+d*s*.24,y+rh*.5);g.rotate(d*-.48);g.fillStyle=fn(c,r);g.beginPath();g.ellipse(0,0,s*.235,rh*.72,0,0,7);g.fill();g.fillStyle='#ffffff22';g.beginPath();g.ellipse(-s*.06,-rh*.1,s*.07,rh*.46,0,0,7);g.fill();g.restore()}}}
+{const s=20,c=document.createElement('canvas');c.width=TW*s;c.height=Math.round(TH*s*.82);knit(c.getContext('2d'),c.width,c.height,s);document.body.style.background=`#a81e2b url(${c.toDataURL('image/jpeg',.85)}) center top/360px auto`}
+
+// ---------- 배경지 ----------
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const papers=[
+ ['knit','트리 니트',(g,w,h)=>knit(g,w,h,w/36)],
+ ['check','초록 체크',(g,w,h)=>{const s=w/9;g.fillStyle='#fff4e2';g.fillRect(0,0,w,h);g.fillStyle='#17513b88';for(let x=0;x<w;x+=s*2)g.fillRect(x,0,s,h);for(let y=0;y<h;y+=s*2)g.fillRect(0,y,w,s)}],
+ ['snow','눈 오는 밤',(g,w,h)=>{const l=g.createLinearGradient(0,0,0,h);l.addColorStop(0,'#1c2550');l.addColorStop(1,'#6d6fa8');g.fillStyle=l;g.fillRect(0,0,w,h);const r=rnd(7);g.fillStyle='#fff';for(let i=0;i<230;i++){g.globalAlpha=.4+r()*.6;g.beginPath();g.arc(r()*w,r()*h,w*(.002+r()*.008),0,7);g.fill()}g.globalAlpha=1;for(let i=0;i<9;i++){const x=w*(i/8),b=h*(.95+r()*.02),t=w*(.1+r()*.08);g.fillStyle='#12402f';for(let k=0;k<3;k++){g.beginPath();g.moveTo(x,b-t*2+k*t*.5);g.lineTo(x-t*(.35+k*.15),b-t*1.1+k*t*.5);g.lineTo(x+t*(.35+k*.15),b-t*1.1+k*t*.5);g.fill()}}g.fillStyle='#f4f5ff';g.beginPath();g.ellipse(w*.3,h*1.01,w*.7,h*.07,0,0,7);g.ellipse(w*.9,h*1.02,w*.6,h*.09,0,0,7);g.fill()}],
+ ['tang','귤',(g,w,h)=>{g.fillStyle='#ffe9b8';g.fillRect(0,0,w,h);const s=w/4.5;for(let j=0;j*s*.9<h+s;j++)for(let i=-1;i<6;i++){const x=i*s+(j%2?s/2:0),y=j*s*.9;g.save();g.translate(x,y);g.rotate((i*7+j*5)%6*.4-1);g.fillStyle='#f58a1f';g.beginPath();g.ellipse(0,0,s*.3,s*.26,0,0,7);g.fill();g.fillStyle='#ffb04d';g.beginPath();g.ellipse(-s*.1,-s*.09,s*.08,s*.05,-.5,0,7);g.fill();g.fillStyle='#2d7a43';g.beginPath();g.ellipse(s*.08,-s*.27,s*.12,s*.05,-.4,0,7);g.fill();g.restore()}}],
+ ['sun','새해 해돋이',(g,w,h)=>{const l=g.createLinearGradient(0,0,0,h*.7);l.addColorStop(0,'#f26a6a');l.addColorStop(1,'#ffd49a');g.fillStyle=l;g.fillRect(0,0,w,h);g.save();g.translate(w/2,h*.68);g.fillStyle='#fff0c933';for(let i=0;i<24;i+=2){g.beginPath();g.moveTo(0,0);g.arc(0,0,h,-Math.PI*i/24-.13,-Math.PI*i/24,false);g.fill()}g.fillStyle='#fff3d0';g.beginPath();g.arc(0,0,w*.44,0,7);g.fill();g.restore();g.fillStyle='#1f5d7a';g.fillRect(0,h*.68,w,h);g.strokeStyle='#ffe2b0';g.lineCap='round';g.lineWidth=w*.008;const r=rnd(5);for(let i=0;i<46;i++){const y=h*(.69+r()*.3),x=w*r(),q=w*(.04+r()*.12);g.beginPath();g.moveTo(x,y);g.lineTo(x+q,y);g.stroke()}}],
+ ['rib','분홍 리본',(g,w,h)=>{g.fillStyle='#f7b9c4';g.fillRect(0,0,w,h);g.fillStyle='#fbdbe0';const s=w/12;for(let x=0;x<w;x+=s*2)g.fillRect(x,0,s,h);g.fillStyle='#a81e2b';const q=w/4;for(let j=0;j*q<h+q;j++)for(let i=0;i<4;i++){g.save();g.translate(i*q+(j%2?q*.75:q*.25),j*q+q*.4);const z=q*.2;for(const d of[-1,1]){g.beginPath();g.moveTo(0,0);g.bezierCurveTo(d*z,-z*1.3,d*z*1.9,-z*.5,d*z*1.3,z*.2);g.bezierCurveTo(d*z,z*.7,d*z*.4,z*.3,0,0);g.fill();g.beginPath();g.moveTo(0,0);g.lineTo(d*z*1.1,z*1.5);g.lineTo(d*z*.55,z*1.4);g.fill()}g.beginPath();g.arc(0,0,z*.25,0,7);g.fill();g.restore()}}]];
+
+// ---------- 상태 ----------
+const now=new Date(),pad=n=>String(n).padStart(2,'0'),today=`${now.getFullYear()}. ${pad(now.getMonth()+1)}. ${pad(now.getDate())}`;
+const S={who:'solo',sec:5,paper:'knit',lay:'strip',size:'story',tone:'bw',frame:'#ffffff',cap:'우리의 겨울',date:today,pick:[]};
+let shots=Array(N).fill(null),stream=null,tok=0,dl=null;
+const poses=()=>S.who=='duo'?duo:solo,wait=t=>new Promise(r=>setTimeout(r,t));
+window.claude?.use?.('downloads').then(d=>dl=d,()=>{});
+function show(id){for(const s of['door','shoot','paper'])$('s-'+s).hidden=s!=id;scrollTo(0,0)}
+function say(t){$('msg').textContent=t;$('msg').hidden=!t}
+function load(src){return new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok({src,img:i});i.onerror=no;i.src=src})}
+
+// ---------- 입구 ----------
+function door(){$('demo').innerHTML=poses().slice(0,4).map(p=>fig(p[2])).join('')+'포즈 8컷';for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.v==S.who)}
+$('who').onclick=e=>{const v=e.target.dataset.v;if(v){S.who=v;door()}};
+async function cam(){if(stream?.active)return true;try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'none'};stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}}});$('v').srcObject=stream;await $('v').play().catch(()=>{});return true}
+ catch(e){say(e.name=='NotFoundError'?'연결된 카메라를 찾지 못했습니다. 아래에서 사진을 올려도 똑같이 만들 수 있습니다.':'카메라를 쓸 수 없습니다. 방금 허용했다면 들어가기를 한 번 더 눌러 주세요. 앱에서 열었다면 PC 브라우저로 열거나 아래에서 사진을 올려 주세요.');return false}}
+function off(){tok++;stream?.getTracks().forEach(t=>t.stop());stream=null}
+$('go').onclick=async()=>{say('');$('booth').classList.add('open');const [ok]=await Promise.all([cam(),wait(1100)]);$('booth').classList.remove('open');if(ok){shots=Array(N).fill(null);S.pick=[];show('shoot');run()}};
+$('file').onchange=async e=>{const fs=[...e.target.files].slice(0,N);e.target.value='';if(!fs.length)return;const out=[];for(const f of fs){const u=URL.createObjectURL(f);try{const {img}=await load(u),c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);out.push(await load(c.toDataURL('image/jpeg',.88)))}catch{}URL.revokeObjectURL(u)}
+ if(out.length<4)return say(`사진이 ${out.length}장 읽혔습니다. 4장에서 8장을 한꺼번에 골라 주세요.`);say('');shots=out;S.pick=[];off();paper()};
+
+// ---------- 촬영 ----------
+function strip(cur){$('thumbs').innerHTML=Array.from({length:N},(_,i)=>`<button data-i="${i}" class="${i===cur?'now':''}" ${shots[i]?'':'disabled'} aria-label="${i+1}번 컷 다시 찍기">${shots[i]?`<img alt="" src="${shots[i].src}">`:i+1}</button>`).join('')}
+function snap(){const v=$('v'),c=document.createElement('canvas');c.width=960;c.height=720;const g=c.getContext('2d'),k=Math.max(960/v.videoWidth,720/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;g.translate(960,0);g.scale(-1,1);g.drawImage(v,(960-w)/2,(720-h)/2,w,h);return load(c.toDataURL('image/jpeg',.9))}
+async function run(){const t=++tok;$('topaper').hidden=true;tools();$('v').style.filter=S.tone=='bw'?'grayscale(1) contrast(1.15)':'';
+ for(let i;(i=shots.indexOf(null))>=0;){const p=poses()[i];$('pname').textContent=p[0];$('pnum').textContent=`${i+1} / ${N}`;$('gsvg').innerHTML=fig(p[2]);$('gtip').textContent=p[1];strip(i);
+  for(let n=S.sec;n>0;n--){$('count').textContent=n;await wait(1000);if(t!=tok)return}
+  $('count').textContent='';let s;try{s=await snap()}catch{s=null}if(t!=tok)return;if(!s){await wait(500);continue}
+  shots[i]=s;$('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');strip(i);await wait(800);if(t!=tok)return}
+ paper()}
+function tools(){$('timer').textContent=`타이머 ${S.sec}초`;$('hide').textContent=$('guide').hidden?'포즈 보기':'포즈 숨기기'}
+$('thumbs').onclick=e=>{const b=e.target.closest('button');if(b&&shots[b.dataset.i]){shots[b.dataset.i]=null;run()}};
+$('timer').onclick=()=>{S.sec=S.sec==5?10:S.sec==10?3:5;tools()};
+$('hide').onclick=()=>{$('guide').hidden=!$('guide').hidden;tools()};
+$('again').onclick=()=>{shots=Array(N).fill(null);S.pick=[];run()};
+$('out').onclick=()=>{off();show('door')};
+$('topaper').onclick=()=>paper();
+
+// ---------- 꾸미기 ----------
+const need=()=>S.lay=='eight'?8:4,cache=new Map;
+function toned(s){const k=S.tone+s.src.length+s.src.slice(-80);if(S.tone=='color')return s.img;if(cache.has(k))return cache.get(k);const c=document.createElement('canvas');c.width=s.img.width;c.height=s.img.height;const g=c.getContext('2d');g.drawImage(s.img,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data;
+ for(let i=0;i<a.length;i+=4){if(S.tone=='bw'){const y=((a[i]*.3+a[i+1]*.59+a[i+2]*.11)-128)*1.18+130;a[i]=a[i+1]=a[i+2]=y}else{a[i]=a[i]*1.06+12;a[i+1]=a[i+1]*.98+8;a[i+2]=a[i+2]*.84+10}}
+ g.putImageData(d,0,0);if(cache.size>24)cache.clear();cache.set(k,c);return c}
+function fit(g,t,max,size,font){do{g.font=`${size}px ${font}`}while(g.measureText(t).width>max&&(size-=2)>14)}
+function draw(){const cv=$('cv'),W=1080,Ht=S.size=='story'?1920:1350,g=cv.getContext('2d');cv.width=W;cv.height=Ht;papers.find(p=>p[0]==S.paper)[2](g,W,Ht);
+ const [cols,rows]={strip:[1,4],grid:[2,2],eight:[2,4]}[S.lay],cw=400,ch=300,m=30,gap=18,foot=S.cap||S.date?150:30,w=m*2+cols*cw+(cols-1)*gap,h=m+rows*ch+(rows-1)*gap+foot,k=Math.min(W*.8/w,Ht*.84/h);
+ g.save();g.translate(W/2,Ht/2);g.rotate(-.035);g.scale(k,k);g.translate(-w/2,-h/2);g.shadowColor='#0008';g.shadowBlur=40;g.shadowOffsetY=16;g.fillStyle=S.frame;g.fillRect(0,0,w,h);g.shadowColor='transparent';
+ for(let i=0;i<cols*rows;i++){const x=m+(i%cols)*(cw+gap),y=m+Math.floor(i/cols)*(ch+gap),s=shots[S.pick[i]];g.fillStyle='#8883';g.fillRect(x,y,cw,ch);if(!s)continue;const im=toned(s),q=Math.max(cw/im.width,ch/im.height),sw=cw/q,sh=ch/q;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,cw,ch)}
+ g.fillStyle=S.frame=='#ffffff'?'#a81e2b':'#fff4e2';g.textAlign='center';g.textBaseline='middle';const by=h-foot;
+ if(S.cap){fit(g,S.cap,w-60,72,"'Nanum Pen Script',cursive");g.fillText(S.cap,w/2,by+(S.date?58:75))}
+ if(S.date){fit(g,S.date,w-60,30,"'Gowun Dodum',sans-serif");g.fillText(S.date,w/2,by+(S.cap?114:75))}g.restore()}
+const opts={lay:[['strip','세로 4컷'],['grid','네모 4컷'],['eight','두 줄 8컷']],size:[['story','스토리 9:16'],['feed','피드 4:5']],tone:[['bw','흑백'],['color','컬러'],['warm','필름']],frame:[['#ffffff','흰색'],['#1b1416','검정'],['#a81e2b','빨강'],['#12402f','초록']]};
+function ui(){const have=shots.filter(Boolean).length;if(S.lay=='eight'&&have<8)S.lay='strip';S.pick=S.pick.filter(i=>shots[i]);
+ $('pickh').textContent=S.pick.length<need()?`사진 ${need()}장 고르기 (${need()-S.pick.length}장 더)`:`사진 ${need()}장, 누르면 빠집니다`;
+ $('picks').innerHTML=shots.map((s,i)=>{const n=S.pick.indexOf(i);return s?`<button data-i="${i}" aria-pressed="${n>=0}" aria-label="${i+1}번 사진"><img alt="" src="${s.src}">${n>=0?`<b>${n+1}</b>`:''}</button>`:''}).join('');
+ for(const k in opts)$('o-'+k).innerHTML=opts[k].map(([v,t])=>`<button data-v="${v}" aria-pressed="${S[k]==v}" ${v=='eight'&&have<8?'disabled':''}>${t}</button>`).join('');
+ for(const b of $('papers').children)b.setAttribute('aria-pressed',b.dataset.v==S.paper);
+ $('save').disabled=S.pick.length<need();$('note').textContent='';draw()}
+function fill(){for(let i=0;i<N&&S.pick.length<need();i++)if(shots[i]&&!S.pick.includes(i))S.pick.push(i);S.pick.length=Math.min(S.pick.length,need())}
+function fonts(){Promise.all([document.fonts.load("72px 'Nanum Pen Script'",S.cap||' '),document.fonts.load("30px 'Gowun Dodum'",S.date||' ')]).then(()=>{if(!$('s-paper').hidden)draw()},()=>{})}
+function paper(){off();fill();$('cap').value=S.cap;$('date').value=S.date;show('paper');ui();fonts()}
+for(const [v,t,f] of papers){const b=document.createElement('button'),c=document.createElement('canvas');b.dataset.v=v;c.width=240;c.height=150;const g=c.getContext('2d');if(v=='snow'||v=='sun'){g.scale(1,.42);f(g,240,357)}else f(g,240,150);b.append(c,t);$('papers').append(b)}
+$('papers').onclick=e=>{const b=e.target.closest('button');if(b){S.paper=b.dataset.v;ui()}};
+for(const k in opts)$('o-'+k).onclick=e=>{const v=e.target.dataset.v;if(v){S[k]=v;if(k=='lay')fill();ui();$('o-'+k).querySelector(`[data-v="${v}"]`)?.focus()}};
+$('picks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,n=S.pick.indexOf(i);if(n>=0)S.pick.splice(n,1);else if(S.pick.length<need())S.pick.push(i);ui()};
+for(const k of['cap','date'])$(k).oninput=e=>{S[k]=e.target.value;draw();fonts()};
+$('back').onclick=async()=>{if(await cam()){show('shoot');if(shots.length<N)shots=[...shots,...Array(N-shots.length).fill(null)];if(shots.includes(null))run();else{tok++;strip();$('pname').textContent='다시 찍을 컷을 눌러 주세요';$('pnum').textContent='';$('count').textContent='';$('topaper').hidden=false;tools()}}else show('door')};
+$('home').onclick=()=>show('door');$('dclose').onclick=()=>$('dlg').close();
+$('save').onclick=()=>$('cv').toBlob(async b=>{const name=`photobooth-${today.replace(/\D+/g,'')}.png`;
+ if(dl)try{await dl.save({filename:name,data:b});$('note').textContent='저장했습니다.';return}catch{}
+ const u=URL.createObjectURL(b);if(!window.claude){const a=document.createElement('a');a.href=u;a.download=name;a.click();$('note').textContent='저장했습니다.';setTimeout(()=>URL.revokeObjectURL(u),9e3);return}
+ $('dimg').src=u;$('dtext').textContent='사진을 길게 누르거나 마우스 오른쪽 버튼을 눌러 저장해 주세요.';$('dlg').showModal()},'image/png');
+
+// ---------- 새 버전으로 바뀌어도 찍은 사진 유지 ----------
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,shots:shots.map(s=>s&&s.src),at:!$('s-paper').hidden}));
+async function start(d){if(d?.S){Object.assign(S,d.S);try{shots=await Promise.all(d.shots.map(s=>s?load(s):null))}catch{}}door();if(d?.at&&shots.filter(Boolean).length>3)paper()}
+hot?.ready?hot.ready(start):start(hot?.data);
+door();
+}
+</script></body></html>
